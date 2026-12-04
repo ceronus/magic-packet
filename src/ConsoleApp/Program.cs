@@ -20,7 +20,7 @@ public class Program
           .AddJsonFile($"debug.{ConfigurationFileName}", optional: true)
 #endif
           .Build()
-          .Get<Configuration>();
+          .Get<Configuration>() ?? throw new InvalidOperationException("Failed to load configuration.");
 
       // Apply the values from the configuration file.
       string target = config.Target ?? string.Empty;
@@ -75,7 +75,7 @@ public class Program
     return (int)ExitCode.Success;
   }
 
-  private class Configuration
+  private sealed class Configuration
   {
     public string? Target { get; set; }
     public string? Broadcast { get; set; }

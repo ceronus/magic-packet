@@ -18,7 +18,8 @@ public class MagicPacketClient : IMagicPacketClient
 
   public MagicPacketClient(UdpClient client)
   {
-    _client = client ?? new();
+    ArgumentNullException.ThrowIfNull(client, nameof(client));
+    _client = client;
   }
 
   public Task BroadcastOnSingleInterfaceAsync(string target, string broadcast, CancellationToken cancellationToken = default)
@@ -116,9 +117,12 @@ public class MagicPacketClient : IMagicPacketClient
     // The Password field is optional, but if present, contains either 4 bytes or 6 bytes. 
     IEnumerable<byte>? passwordBytes = ConvertSecureOnPassword(password).ToArray();
 
+#pragma warning disable IDE0305
     return passwordBytes == null
         ? synchronizationStream.Concat(targetMac).ToArray()
         : synchronizationStream.Concat(targetMac).Concat(passwordBytes).ToArray();
+#pragma warning disable IDE0305
+#pragma warning restore IDE0305
   }
 
   private async Task SendDatagramAsync(byte[] datagram, IPAddress address, int port, CancellationToken cancellationToken = default)
@@ -137,7 +141,7 @@ public class MagicPacketClient : IMagicPacketClient
 
   private static Span<byte> ConvertSecureOnPassword(ReadOnlySpan<char> password)
   {
-    if (password == null || password.Length == 0) return null;
+    if (password == ReadOnlySpan<char>.Empty || password.Length == 0) return null;
     if (password.Length is not 8 and not 12) throw new ArgumentException($"Invalid input. The password must either be 4 or 6 bytes.");
 
     return ToByteSpan(password);
@@ -148,10 +152,12 @@ public class MagicPacketClient : IMagicPacketClient
 
   public static string CleanMacAddressString(ReadOnlySpan<char> value)
   {
-    if (value == null || value.Length == 0) throw new ArgumentException("The value is not defined.", nameof(value));
+    if (value == ReadOnlySpan<char>.Empty || value.Length == 0) throw new ArgumentException("The value is not defined.", nameof(value));
     if (value.Length < 12) throw new ArgumentException($"The length of the MAC address is too short.");
 
+#pragma warning disable IDE0028
     List<char> clean = new();
+#pragma warning restore IDE0028
 
     for (int i = 0; i < value.Length; i++)
     {
@@ -194,12 +200,14 @@ public class MagicPacketClient : IMagicPacketClient
 
     if (clean.Count != 12) throw new ArgumentException($"The length of the MAC address is invalid.");
 
+#pragma warning disable IDE0305
     return new string(clean.ToArray());
+#pragma warning restore IDE0305
   }
 
   private static Span<byte> ToByteSpan(ReadOnlySpan<char> value)
   {
-    Debug.Assert(value != null);
+    Debug.Assert(value != ReadOnlySpan<char>.Empty);
     Debug.Assert(value.Length % 2 == 0);
 
     Span<byte> result = new byte[value.Length / 2];
